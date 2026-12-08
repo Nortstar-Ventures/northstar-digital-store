@@ -1,0 +1,103 @@
+/* Northstar Digital Store
+   Navy #0B1220 (Northstar brand), gold accent, paper white. Crimson Pro headings, Inter body. */
+:root{--navy:#0B1220;--ink:#151B28;--muted:#5E6678;--line:#E3E6EC;--paper:#FAF8F3;--gold:#B8902F;--gold-l:#E7D29B;
+--green:#1E5B47;--red:#B8343D;--slate:#202C42;--r:14px}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:80px}
+body{margin:0;font:16px/1.6 Inter,system-ui,sans-serif;color:var(--ink);background:var(--paper);overflow-x:clip}
+img{max-width:100%;height:auto;display:block}
+a{color:inherit}
+h1,h2,h3{font-family:"Crimson Pro",Georgia,serif;line-height:1.08;margin:0 0 .4em;text-wrap:balance}
+h1{font-size:clamp(34px,5vw,54px);font-weight:600}h2{font-size:clamp(26px,3vw,34px);font-weight:600;margin-top:1.4em}
+h3{font-size:22px;font-weight:600}
+.wrap{max-width:1200px;margin:0 auto;padding:0 max(4vw,16px)}
+.small{font-size:13.5px;color:var(--muted)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.skip{position:absolute;left:-999px}.skip:focus{left:12px;top:12px;background:#fff;padding:8px 12px;z-index:9}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.top{position:sticky;top:0;z-index:5;background:var(--navy);color:#fff}
+.bar{display:flex;align-items:center;gap:16px;min-height:64px;flex-wrap:wrap}
+.brand{text-decoration:none;font-weight:600;font-size:17px;letter-spacing:.2px;color:inherit}
+.brand em{font-style:normal;color:var(--gold-l);font-weight:500}.star{color:var(--gold-l)}
+.nav{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
+.nav a{text-decoration:none;padding:10px 12px;border-radius:8px;font-size:14.5px;color:#D7DCE6}
+.nav a:hover,.nav a[aria-current]{background:#1C2538;color:#fff}
+.menu{display:none;margin-left:auto;background:none;border:1px solid #39445C;color:#fff;border-radius:8px;padding:8px 14px;min-height:44px;font:inherit}
+@media(max-width:760px){.menu{display:block}.nav{display:none;width:100%;flex-direction:column;padding-bottom:12px}.nav.open{display:flex}}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:999px;
+background:var(--navy);color:#fff;text-decoration:none;font-weight:600;border:0;font:600 15px Inter,sans-serif;cursor:pointer}
+.btn:hover{background:#1C2538}.btn.ghost{background:transparent;color:var(--navy);border:1.5px solid var(--navy)}
+.btn[disabled]{background:#D9DCE3;color:#5E6678;cursor:not-allowed}
+.buy{background:var(--gold);color:#fff}.buy:hover{background:#9C7A26}
+
+.hero{background:var(--navy);color:#fff;padding:clamp(40px,6vw,80px) 0;overflow:hidden}
+.hgrid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:40px;align-items:center}
+.hero .lead{color:#C9D0DC;font-size:18px;max-width:520px}.hero .btn{background:var(--gold);margin:8px 8px 0 0}
+.hero .btn.ghost{background:transparent;color:#fff;border-color:#55607A}
+.eyebrow{text-transform:uppercase;letter-spacing:.14em;font-size:12.5px;font-weight:600;color:var(--gold-l);margin:0 0 10px}
+.hstack{position:relative;height:420px}
+.hstack img{position:absolute;width:72%;border-radius:10px;box-shadow:0 24px 50px rgba(0,0,0,.45)}
+.hstack img:nth-child(1){left:0;top:40px;transform:rotate(-5deg)}.hstack img:nth-child(2){left:22%;top:0;transform:rotate(2deg);z-index:2}
+.hstack img:nth-child(3){left:30%;top:150px;transform:rotate(6deg);z-index:3}
+@media(max-width:860px){.hgrid{grid-template-columns:1fr}.hstack{height:300px}}
+
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:22px;margin:18px 0 10px}
+.card{background:#fff;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;transition:transform .15s,box-shadow .15s}
+.card:hover{transform:translateY(-3px);box-shadow:0 14px 30px rgba(11,18,32,.10)}
+.card a{text-decoration:none;display:block;height:100%}
+.card img{aspect-ratio:5/4;object-fit:cover;width:100%;background:#eee}
+.cbody{padding:16px 18px 18px}.cbody h3{margin:8px 0 6px}.cbody p{margin:0 0 12px;color:var(--muted);font-size:14.5px}
+.cfoot{display:flex;justify-content:space-between;gap:8px;font-size:14px;color:var(--muted);flex-wrap:wrap}
+.cfoot strong{color:var(--ink);font-size:16px}
+.badge{display:inline-block;font-size:11.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;padding:4px 10px;border-radius:999px}
+.b-live{background:#DDF0E6;color:#17543F}.b-ready{background:#F6EBCB;color:#7A5B13}.b-soon{background:#ECEEF2;color:#525B6E}
+
+.colls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:40px}
+.coll{border-radius:var(--r);padding:26px;color:#fff;text-decoration:none;min-height:180px;display:flex;flex-direction:column}
+.coll p{color:rgba(255,255,255,.82);margin:0 0 auto}.coll span{font-weight:600;margin-top:14px}
+.c-christmas{background:var(--green)}.c-new-year{background:var(--navy)}.c-business{background:var(--slate)}
+@media(max-width:760px){.colls{grid-template-columns:1fr}}
+
+.filters{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:10px 0}
+.filters input[type=search],.filters select{font:16px Inter,sans-serif;min-height:46px;border:1px solid var(--line);border-radius:10px;padding:0 14px;background:#fff}
+.filters input[type=search]{flex:1 1 260px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:#fff;font:500 14px Inter,sans-serif;cursor:pointer}
+.chip.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.chk{display:flex;gap:8px;align-items:center;font-size:14.5px;min-height:44px}
+.empty{padding:30px;text-align:center;color:var(--muted)}
+.how ol{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;padding:0;list-style:none;counter-reset:s}
+.how li{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:22px;counter-increment:s}
+.how li::before{content:counter(s);display:block;font:600 30px "Crimson Pro",serif;color:var(--gold)}
+@media(max-width:760px){.how ol{grid-template-columns:1fr}}
+
+.phead{background:var(--navy);color:#fff;padding:48px 0 40px;margin-bottom:10px}.phead .lead{color:#C9D0DC;max-width:640px}
+.phead.c-christmas{background:var(--green)}.phead.c-business{background:var(--slate)}
+.crumbs{padding-top:20px}.crumbs a{color:var(--muted)}
+.pgrid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:40px;margin-top:16px;align-items:start}
+.gallery>img{border-radius:var(--r);border:1px solid var(--line);background:#fff}
+.thumbs{display:flex;gap:10px;margin-top:10px;flex-wrap:wrap}
+.thumbs button{padding:0;border:2px solid transparent;border-radius:8px;background:none;cursor:pointer;width:96px}
+.thumbs button:focus-visible,.thumbs button.on{border-color:var(--gold)}.thumbs img{border-radius:6px}
+.info .lead{font-size:18px;color:var(--muted)}
+.price{font:600 34px "Crimson Pro",serif;margin:10px 0}
+.buys{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:6px 18px;font-size:14.5px;border-top:1px solid var(--line);padding-top:16px}
+.facts dt{color:var(--muted)}.facts dd{margin:0}
+.twocol{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px}
+.ticks{padding-left:0;list-style:none}.ticks li{padding-left:26px;position:relative;margin:6px 0}
+.ticks li::before{content:"✓";position:absolute;left:0;color:var(--gold);font-weight:700}
+details{border-bottom:1px solid var(--line);padding:12px 0}summary{cursor:pointer;font-weight:600;min-height:28px}
+.note{background:#F6EBCB;border-radius:10px;padding:14px 16px;margin:18px 0}
+@media(max-width:860px){.pgrid,.twocol{grid-template-columns:1fr}}
+.prose{max-width:760px;padding-bottom:40px}.prose p{font-size:17px}
+
+.foot{background:var(--navy);color:#C9D0DC;margin-top:70px;padding:44px 0 26px}
+.foot .cols{display:grid;grid-template-columns:2fr 1fr 1fr;gap:30px}
+.foot h3{font:600 13px Inter,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#fff}
+.foot a{display:block;text-decoration:none;padding:4px 0;color:#C9D0DC}.foot .brand{color:#fff;display:inline}
+.foot p a{display:inline}.legal{border-top:1px solid #222C40;margin-top:26px;padding-top:18px}
+@media(max-width:760px){.foot .cols{grid-template-columns:1fr}}
