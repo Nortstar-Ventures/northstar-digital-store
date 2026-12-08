@@ -89,9 +89,9 @@ def page(path, title, desc, body, depth, og_image=None, jsonld=None, active=None
 <meta property="og:type" content="website"><meta property="og:title" content="{e(title)}">
 <meta property="og:description" content="{e(desc)}"><meta property="og:image" content="{og}">
 <meta property="og:url" content="{canon}"><meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#0B1220">
+<meta name="theme-color" content="#080B12">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{link('/styles.css', depth)}">
 {ld}
 </head>
@@ -126,7 +126,7 @@ def page(path, title, desc, body, depth, og_image=None, jsonld=None, active=None
 
 def card(p, depth):
     lab, cls = badge(p)
-    return (f'<article class="card" data-cat="{p["category"]}" data-price="{p.get("priceUSD") or 9.0}" '
+    return (f'<article class="card" data-code="NS-{p["id"]}" data-cat="{p["category"]}" data-price="{p.get("priceUSD") or 9.0}" '
             f'data-title="{e(p["title"].lower())}" data-status="{p["status"]}">'
             f'<a href="{link("/product/" + p["slug"], depth)}"><img src="{link(img_path(p), depth)}" alt="{e(p["title"])} cover" loading="lazy" width="800" height="640">'
             f'<div class="cbody"><span class="badge {cls}">{lab}</span><h3>{e(p["title"])}</h3>'
@@ -145,6 +145,8 @@ def grid(items, depth):
 def home():
     d = 0
     feat = [S1] + [p for p in PRODUCTS if p['featured']]
+    n_live = sum(1 for p in all_products() if p.get('etsyUrl') or p.get('gumroadUrl'))
+    n_all = len(all_products())
     filters = ('<div class="filters" role="search"><label class="sr" for="q">Search products</label>'
                '<input id="q" type="search" placeholder="Search planners, games, templates…">'
                '<div class="chips" role="group" aria-label="Category">'
@@ -159,13 +161,15 @@ def home():
   <h1>Printables and planners that make the season easier.</h1>
   <p class="lead">Original planners, party games and templates, delivered instantly. Buy securely on Etsy or Gumroad.</p>
   <a class="btn" href="#shop">Browse the store</a> <a class="btn ghost" href="{link('/christmas', d)}">Christmas collection</a></div>
-  <div class="hstack">{''.join(f'<img src="{link(img_path(p), d)}" alt="" width="800" height="640">' for p in feat[:3])}</div>
-</div></section>
-<section class="wrap"><h2>Featured</h2>{grid(feat, d)}</section>
-<section class="wrap colls">{''.join(f'<a class="coll c-{k}" href="{link("/" + k, d)}"><h3>{e(v["name"])}</h3><p>{e(v["blurb"])}</p><span>Shop →</span></a>' for k, v in COLL.items())}</section>
-<section class="wrap" id="shop"><h2>All products</h2>{filters}<p id="count" class="small" aria-live="polite"></p>{grid(all_products(), d)}
+  <div class="hstack" aria-hidden="true">{''.join(f'<img src="{link(img_path(p), d)}" alt="" width="800" height="640">' for p in feat[:3])}</div>
+</div>
+<div class="wrap" style="position:relative"><div class="stats"><div><b>{n_live}</b><span>Available now</span></div><div><b>{n_all}</b><span>Products in the catalogue</span></div><div><b>485</b><span>Pages in the 2027 planner</span></div><div><b>0 s</b><span>Shipping time · instant download</span></div></div></div>
+</section>
+<section class="wrap"><h2><span class="idx">[01]</span>Featured</h2>{grid(feat, d)}</section>
+<section class="wrap"><div class="colls">{''.join(f'<a class="coll c-{k}" href="{link("/" + k, d)}"><h3>{e(v["name"])}</h3><p>{e(v["blurb"])}</p><span>Shop →</span></a>' for k, v in COLL.items())}</div></section>
+<section class="wrap" id="shop"><h2><span class="idx">[02]</span>All products</h2>{filters}<p id="count" class="small" aria-live="polite"></p>{grid(all_products(), d)}
 <p id="empty" class="empty" hidden>No products match. Try another search.</p></section>
-<section class="wrap how"><h2>How buying works</h2><ol><li><strong>Choose a product</strong> and tap Buy on Etsy or Buy on Gumroad.</li>
+<section class="wrap how"><h2><span class="idx">[03]</span>How buying works</h2><ol><li><strong>Choose a product</strong> and tap Buy on Etsy or Buy on Gumroad.</li>
 <li><strong>Pay securely</strong> on the marketplace. Card, PayPal and more.</li><li><strong>Download instantly.</strong> Files arrive by email and in your account.</li></ol></section>'''
     ld = {'@context': 'https://schema.org', '@type': 'Store', 'name': 'Northstar Digital Store', 'url': BASE_URL}
     return page('/', 'Northstar Digital Store: Christmas Printables, 2027 Planners & Business Templates',
