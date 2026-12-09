@@ -11,6 +11,8 @@ import json
 import os
 import shutil
 import sys
+import tempfile
+from urllib.parse import urlencode, urlsplit, urlunsplit
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -57,10 +59,34 @@ def gallery(p):
     return [f'/images/{p["id"]}-{p["slug"]}/{n}' for n in ('02-inside.jpg', '03-detail.jpg', '00-square-thumbnail.jpg')]
 
 
+# Display only. Checkout prices are set on Etsy/Gumroad and are not changed here.
+# S1 is priced in EUR on the marketplaces; the store shows a rounded USD estimate.
+EUR_TO_USD_APPROX = 1.10  # rounded estimate for display, review periodically
+
+
 def price(p):
     if p.get('priceUSD'):
         return f'${p["priceUSD"]:.2f}'
-    return f'€{p["priceEUR"]:.2f}'
+    return f'about ${round(p["priceEUR"] * EUR_TO_USD_APPROX):d}'
+
+
+def price_note(p):
+    if p.get('priceUSD'):
+        return 'USD. The marketplace may convert currency and add tax at checkout.'
+    return f'Charged as €{p["priceEUR"]:.2f}; the marketplace shows your local price at checkout.'
+
+
+def is_live(p):
+    return bool(p.get('etsyUrl') or p.get('gumroadUrl'))
+
+
+def tracked(url, p, mk):
+    """Add UTM parameters to marketplace links so Gumroad/Etsy referral stats show the store as the source.
+    No cookies, no personal data: the parameters only name the store, the product and the button."""
+    parts = urlsplit(url)
+    q = urlencode({'utm_source': 'northsr.com', 'utm_medium': 'store', 'utm_campaign': 'storefront',
+                   'utm_content': f'{p["id"]}-{mk}'})
+    return urlunsplit((parts.scheme, parts.netloc, parts.path, (parts.query + '&' if parts.query else '') + q, parts.fragment))
 
 
 def badge(p):
@@ -72,12 +98,14 @@ NAV = [('/', 'Shop all'), ('/christmas', 'Christmas'), ('/new-year', 'New Year')
        ('/bundles', 'Bundles'), ('/faq', 'FAQ')]
 
 
-def page(path, title, desc, body, depth, og_image=None, jsonld=None, active=None):
+def page(path, title, desc, body, depth, og_image=None, jsonld=None, active=None, noindex=False):
     canon = BASE_URL + (path if path != '/' else '/')
     og = BASE_URL + (og_image or '/images/og-store.jpg')
     nav = ''.join(f'<a href="{link(h, depth)}"{" aria-current=page" if active == h else ""}>{e(t)}</a>' for h, t in NAV)
     ld = f'<script type="application/ld+json">{json.dumps(jsonld)}</script>' if jsonld else ''
-    analytics = '' if PREVIEW else '<script defer src="/_vercel/insights/script.js"></script>'
+    analytics = '' if PREVIEW else ('<script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)};</script>'
+                                     '<script defer src="/_vercel/insights/script.js"></script>')
+    robots = '<meta name="robots" content="noindex,follow">' if noindex else ''
     return f'''<!DOCTYPE html>
 <html lang="en-US">
 <head>
@@ -85,7 +113,7 @@ def page(path, title, desc, body, depth, og_image=None, jsonld=None, active=None
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{e(title)}</title>
 <meta name="description" content="{e(desc)}">
-<link rel="canonical" href="{canon}">
+<link rel="canonical" href="{canon}">{robots}
 <meta property="og:type" content="website"><meta property="og:title" content="{e(title)}">
 <meta property="og:description" content="{e(desc)}"><meta property="og:image" content="{og}">
 <meta property="og:url" content="{canon}"><meta name="twitter:card" content="summary_large_image">
@@ -114,7 +142,7 @@ def page(path, title, desc, body, depth, og_image=None, jsonld=None, active=None
       <p class="small">A Northstar Ventures business · Sofia, Bulgaria · <a href="{MAIN_SITE}">northstar-ventures</a></p></div>
     <div><h3>Shop</h3>{''.join(f'<a href="{link(h, depth)}">{e(t)}</a>' for h, t in NAV[:5])}</div>
     <div><h3>Help</h3><a href="{link('/faq', depth)}">FAQ</a><a href="{link('/license', depth)}">License</a>
-      <a href="{link('/refund-policy', depth)}">Refund policy</a><a href="{link('/contact', depth)}">Contact</a><a href="{link('/about', depth)}">About</a></div>
+      <a href="{link('/refund-policy', depth)}">Refund policy</a><a href="{link('/privacy', depth)}">Privacy</a><a href="{link('/contact', depth)}">Contact</a><a href="{link('/about', depth)}">About</a></div>
   </div>
   <div class="wrap small legal">© 2026 Northstar Digital Store. Payments are processed by Etsy and Gumroad; we never see your card details.</div>
 </footer>
@@ -131,7 +159,8 @@ def card(p, depth):
             f'<a href="{link("/product/" + p["slug"], depth)}"><img src="{link(img_path(p), depth)}" alt="{e(p["title"])} cover" loading="lazy" width="800" height="640">'
             f'<div class="cbody"><span class="badge {cls}">{lab}</span><h3>{e(p["title"])}</h3>'
             f'<p>{e(p["shortDescription"])}</p><div class="cfoot"><strong>{price(p)}</strong>'
-            f'<span>{e(" · ".join(p["fileFormats"]))}</span></div></div></a></article>')
+            f'<span>{e(" · ".join(p["fileFormats"]))}</span></div>'
+            + ('<span class="cta">View & buy →</span>' if is_live(p) else '') + '</div></a></article>')
 
 
 def all_products():
@@ -144,36 +173,26 @@ def grid(items, depth):
 
 def home():
     d = 0
-    feat = [S1] + [p for p in PRODUCTS if p['featured']]
-    n_live = sum(1 for p in all_products() if p.get('etsyUrl') or p.get('gumroadUrl'))
-    n_all = len(all_products())
-    filters = ('<div class="filters" role="search"><label class="sr" for="q">Search products</label>'
-               '<input id="q" type="search" placeholder="Search planners, games, templates…">'
-               '<div class="chips" role="group" aria-label="Category">'
-               '<button class="chip on" data-f="all">All</button><button class="chip" data-f="christmas">Christmas</button>'
-               '<button class="chip" data-f="new-year">New Year</button><button class="chip" data-f="business">Business & AI</button></div>'
-               '<label class="sr" for="pr">Price</label><select id="pr"><option value="all">Any price</option>'
-               '<option value="10">Under $10</option><option value="20">$10 to $20</option><option value="999">$20 and up</option></select>'
-               '<label class="chk"><input type="checkbox" id="avail"> Available now only</label></div>')
+    live = [p for p in all_products() if is_live(p)]
+    soon = [p for p in all_products() if not is_live(p)]
     body = f'''
 <section class="hero"><div class="wrap hgrid">
-  <div><p class="eyebrow">Christmas 2026 · New Year 2027</p>
-  <h1>Printables and planners that make the season easier.</h1>
-  <p class="lead">Original planners, party games and templates, delivered instantly. Buy securely on Etsy or Gumroad.</p>
-  <a class="btn" href="#shop">Browse the store</a> <a class="btn ghost" href="{link('/christmas', d)}">Christmas collection</a></div>
-  <div class="hstack" aria-hidden="true">{''.join(f'<img src="{link(img_path(p), d)}" alt="" width="800" height="640">' for p in feat[:3])}</div>
+  <div><p class="eyebrow">Christmas 2026 · New Year 2027 · instant download</p>
+  <h1>Christmas printables and planners, ready to download tonight.</h1>
+  <p class="lead">{len(live)} finished products, each checked page by page. Pay securely on Etsy or Gumroad and download right away. Nothing is shipped.</p>
+  <a class="btn" href="#available">Shop {len(live)} products</a> <a class="btn ghost" href="{link('/product/' + live[0]['slug'], d)}">See the Christmas Planner</a></div>
+  <div class="hstack" aria-hidden="true">{''.join(f'<img src="{link(img_path(p), d)}" alt="" width="800" height="640">' for p in live[:3])}</div>
 </div>
-<div class="wrap" style="position:relative"><div class="stats"><div><b>{n_live}</b><span>Available now</span></div><div><b>{n_all}</b><span>Products in the catalogue</span></div><div><b>485</b><span>Pages in the 2027 planner</span></div><div><b>0 s</b><span>Shipping time · instant download</span></div></div></div>
+<div class="wrap" style="position:relative"><div class="stats"><div><b>{len(live)}</b><span>Ready to download</span></div><div><b>485</b><span>Pages in the 2027 planner</span></div><div><b>0 s</b><span>Shipping time</span></div><div><b>2</b><span>Secure checkouts: Etsy, Gumroad</span></div></div></div>
 </section>
-<section class="wrap"><h2><span class="idx">[01]</span>Featured</h2>{grid(feat, d)}</section>
-<section class="wrap"><div class="colls">{''.join(f'<a class="coll c-{k}" href="{link("/" + k, d)}"><h3>{e(v["name"])}</h3><p>{e(v["blurb"])}</p><span>Shop →</span></a>' for k, v in COLL.items())}</div></section>
-<section class="wrap" id="shop"><h2><span class="idx">[02]</span>All products</h2>{filters}<p id="count" class="small" aria-live="polite"></p>{grid(all_products(), d)}
-<p id="empty" class="empty" hidden>No products match. Try another search.</p></section>
-<section class="wrap how"><h2><span class="idx">[03]</span>How buying works</h2><ol><li><strong>Choose a product</strong> and tap Buy on Etsy or Buy on Gumroad.</li>
-<li><strong>Pay securely</strong> on the marketplace. Card, PayPal and more.</li><li><strong>Download instantly.</strong> Files arrive by email and in your account.</li></ol></section>'''
+<section class="wrap" id="available"><h2><span class="idx">[01]</span>Available now</h2>{grid(live, d)}</section>
+<section class="wrap how"><h2><span class="idx">[02]</span>How buying works</h2><ol><li><strong>Choose a product</strong> and tap Buy on Etsy or Buy on Gumroad.</li>
+<li><strong>Pay securely</strong> on the marketplace. Card, PayPal and more.</li><li><strong>Download instantly.</strong> Files arrive by email and in your account.</li></ol></section>
+<section class="wrap soon" id="coming-soon"><h2><span class="idx">[03]</span>Coming soon</h2>
+<p class="small">In production. These are not for sale yet; the pages show what is planned.</p>{grid(soon, d)}</section>'''
     ld = {'@context': 'https://schema.org', '@type': 'Store', 'name': 'Northstar Digital Store', 'url': BASE_URL}
-    return page('/', 'Northstar Digital Store: Christmas Printables, 2027 Planners & Business Templates',
-                'Original Christmas printables, 2027 digital planners and business templates. Instant download via Etsy and Gumroad.',
+    return page('/', 'Northstar Digital Store: Christmas Printables & 2027 Planners, Instant Download',
+                'Christmas planner, party games, gift stickers and a 485-page 2027 digital planner. Instant download via Etsy and Gumroad.',
                 body, d, jsonld=ld, active='/')
 
 
@@ -181,7 +200,11 @@ def collection(key):
     d = 1
     v = COLL[key]
     items = [p for p in all_products() if p['category'] == key]
-    body = f'<section class="phead c-{key}"><div class="wrap"><p class="eyebrow">Collection</p><h1>{e(v["name"])}</h1><p class="lead">{e(v["blurb"])}</p></div></section><section class="wrap">{grid(items, d)}</section>'
+    live = [p for p in items if is_live(p)]
+    soon = [p for p in items if not is_live(p)]
+    body = (f'<section class="phead c-{key}"><div class="wrap"><p class="eyebrow">Collection</p><h1>{e(v["name"])}</h1><p class="lead">{e(v["blurb"])}</p></div></section>'
+            + (f'<section class="wrap"><h2>Available now</h2>{grid(live, d)}</section>' if live else '')
+            + (f'<section class="wrap soon"><h2>Coming soon</h2>{grid(soon, d)}</section>' if soon else ''))
     return page('/' + key, f'{v["name"]} | Northstar Digital Store', v['blurb'], body, d, active='/' + key)
 
 
@@ -197,11 +220,12 @@ def bundles():
 
 def buy_buttons(p):
     out = []
-    for key, lab in (('etsyUrl', 'Buy on Etsy'), ('gumroadUrl', 'Buy on Gumroad')):
+    for key, lab in (('gumroadUrl', 'Buy on Gumroad'), ('etsyUrl', 'Buy on Etsy')):
         url = p.get(key)
         if url:
             mk = 'etsy' if 'etsy' in key else 'gumroad'
-            out.append(f'<a class="btn buy" href="{e(url)}" rel="noopener" target="_blank" data-out="{mk}" data-pid="{p["id"]}">{lab}</a>')
+            out.append(f'<a class="btn buy{" ghost" if mk == "etsy" else ""}" href="{e(tracked(url, p, mk))}" rel="noopener" target="_blank" '
+                       f'data-out="{mk}" data-pid="{p["id"]}">{lab}</a>')
     if not out:
         lab = 'Launching soon' if p['status'] == 'ready' else 'Coming soon'
         out.append(f'<button class="btn" disabled aria-disabled="true">{lab}</button>')
@@ -250,6 +274,7 @@ def product(p):
     <p class="lead">{e(p['shortDescription'])}</p>
     <p class="price">{price(p)} <span class="small">· instant download</span></p>
     <div class="buys">{buy_buttons(p)}</div>
+    {f'<p class="small trust">{e(price_note(p))} Secure checkout · download right after payment · fixed or refunded if a file is faulty.</p>' if is_live(p) else ''}
     <dl class="facts"><dt>Product ID</dt><dd>{e(p['id'])}</dd><dt>Formats</dt><dd>{e(', '.join(p['fileFormats']))}</dd>
     {f"<dt>Length</dt><dd>{e(p['pages'])}</dd>" if p.get('pages') else ''}<dt>Delivery</dt><dd>Instant digital download</dd>
     <dt>License</dt><dd><a href="{link('/license', d)}">Personal use</a></dd></dl>
@@ -263,9 +288,10 @@ def product(p):
   {f'<div class="note">Save more with the <a href="{link("/product/" + bundle["slug"], d)}">{e(bundle["title"])}</a>.</div>' if bundle else ''}
   <p class="small">Designed by Northstar Digital Store with the help of AI tools.</p></div>
 </section>
-{f'<section class="wrap"><h2>You may also like</h2>{grid(rel, d)}</section>' if rel else ''}'''
+{f'<section class="wrap"><h2>You may also like</h2>{grid(rel, d)}</section>' if rel else ''}
+{f'<div class="buybar" aria-label="Buy {e(p["title"])}"><span><strong>{price(p)}</strong> · instant download</span>{buy_buttons(p)}</div>' if is_live(p) else ''}'''
     return page('/product/' + p['slug'], p.get('seoTitle') or p['title'], p.get('seoDescription') or p['shortDescription'],
-                body, d, og_image=img_path(p), jsonld=ld)
+                body, d, og_image=img_path(p), jsonld=ld, noindex=not is_live(p))
 
 
 def text_page(path, title, desc, sections):
@@ -294,6 +320,27 @@ LICENSE = [('Personal use license', ['When you buy a Northstar Digital Store pro
 REFUND = [('Digital products', ['Because our products are digital files delivered instantly, they cannot be returned once downloaded.']),
           ('If something is wrong', ['If a file is faulty, won\'t open, or is not as described, contact us through the marketplace where you bought it. We will fix it, send a replacement, or refund you.']),
           ('Marketplace protections', ['Purchases are also covered by Etsy\'s and Gumroad\'s own buyer policies. This policy does not affect your statutory consumer rights.'])]
+PRIVACY = [
+    ('Who is responsible', ['Northstar Digital Store is run by Northstar Ventures, Sofia, Bulgaria. Questions about this notice or your data: use the '
+                            f'<a href="{MAIN_SITE}contact">contact form on the Northstar Ventures website</a>.']),
+    ('What this website collects', ['<strong>No account, no cookies, no forms.</strong> This store does not ask for your name, email or payment details.',
+        '<strong>Hosting logs.</strong> The site is hosted by Vercel Inc. Like any web server, it processes technical request data (IP address, browser, '
+        'requested page, time) to deliver pages and protect against abuse. Vercel keeps these logs for a short period.',
+        '<strong>Visitor statistics.</strong> We use Vercel Web Analytics, which does not use cookies. It counts page views and which pages, countries, '
+        'devices and referrers are popular, without identifying individual visitors. When you tap a Buy button we count the click (product and marketplace only).',
+        '<strong>Fonts.</strong> Text fonts are loaded from Google Fonts, so your browser connects to Google servers, which receive your IP address.']),
+    ('Buying on Etsy and Gumroad', ['Purchases happen on Etsy or Gumroad, not on this website. They process your name, email, payment and download data '
+        'as independent controllers under their own privacy policies (<a href="https://www.etsy.com/legal/privacy/">Etsy</a>, '
+        '<a href="https://gumroad.com/privacy">Gumroad</a>). We receive the order details we need to deliver and support your purchase '
+        '(for example your name, email and what you bought) and use them only for that and for legally required records.',
+        'Buy links contain labels such as utm_source=northsr.com so the marketplace can tell us a visit came from this store. They contain no personal data.']),
+    ('Messages', ['If you message us through Etsy, Gumroad or the Northstar Ventures contact form, we use your message and contact details only to reply, '
+                  'and keep them as long as needed for that conversation and any legal obligations.']),
+    ('Legal basis and your rights', ['We process data to run and secure the website and to understand which products are useful (legitimate interests, '
+        'Art. 6(1)(f) GDPR) and to fulfil purchases (contract, Art. 6(1)(b)). You can ask for access, correction, deletion, restriction or a copy of your data, '
+        'and object to processing. You can also complain to the Bulgarian Commission for Personal Data Protection (cpdp.bg) or your local authority.']),
+    ('Transfers', ['Vercel, Google, Etsy and Gumroad are based in the United States. Transfers rely on the EU–US Data Privacy Framework or standard contractual clauses.']),
+    ('Changes', ['Last updated: December 2026. We will update this page if our practices change.'])]
 CONTACT = [('Get in touch', [f'For orders, send us a message through <a href="{ETSY_SHOP}">our Etsy shop</a> or reply to your Gumroad receipt email. That keeps your order details together and gets the fastest answer.',
                              f'For business enquiries, use the contact page on the <a href="{MAIN_SITE}contact">Northstar Ventures website</a>.'])]
 
@@ -311,6 +358,11 @@ def write(rel, content):
 
 
 def main():
+    keep = os.path.join(OUT, 'images', 'S1-christmas-gift-sticker-pack')
+    saved = None
+    if os.path.isdir(keep):
+        saved = tempfile.mkdtemp()
+        shutil.copytree(keep, os.path.join(saved, 'S1'))
     if os.path.exists(OUT):
         shutil.rmtree(OUT)
     os.makedirs(OUT)
@@ -322,6 +374,8 @@ def main():
     sp = '/home/claude/stickers/build/listing'
     if os.path.isdir(sp):
         shutil.copytree(sp, os.path.join(OUT, 'images', 'S1-christmas-gift-sticker-pack'), dirs_exist_ok=True)
+    elif saved:
+        shutil.copytree(os.path.join(saved, 'S1'), os.path.join(OUT, 'images', 'S1-christmas-gift-sticker-pack'), dirs_exist_ok=True)
     shutil.copy(os.path.join(pub, '01-ultimate-christmas-planner', '01-cover.jpg'), os.path.join(OUT, 'images', 'og-store.jpg'))
 
     write('index.html', home())
@@ -335,11 +389,12 @@ def main():
     write('license/index.html', text_page('/license', 'License', 'Personal use license for our digital products.', LICENSE))
     write('refund-policy/index.html', text_page('/refund-policy', 'Refund policy', 'Our refund policy for digital products.', REFUND))
     write('contact/index.html', text_page('/contact', 'Contact', 'How to reach Northstar Digital Store.', CONTACT))
+    write('privacy/index.html', text_page('/privacy', 'Privacy notice', 'How Northstar Digital Store handles data.', PRIVACY))
     write('404.html', page('/404', 'Page not found | Northstar Digital Store', 'Page not found.',
                            f'<section class="phead"><div class="wrap"><h1>Page not found</h1><p class="lead"><a href="{link("/", 0)}">Back to the store</a></p></div></section>', 0))
     if not PREVIEW:
         urls = ['/', '/christmas', '/new-year', '/business', '/bundles', '/about', '/faq', '/license', '/refund-policy',
-                '/contact'] + ['/product/' + p['slug'] for p in all_products()]
+                '/privacy', '/contact'] + ['/product/' + p['slug'] for p in all_products() if is_live(p)]
         write('sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
               ''.join(f'  <url><loc>{BASE_URL}{u}</loc></url>\n' for u in urls) + '</urlset>\n')
         write('robots.txt', f'User-agent: *\nAllow: /\nSitemap: {BASE_URL}/sitemap.xml\n')

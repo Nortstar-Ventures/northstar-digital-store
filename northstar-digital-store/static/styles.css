@@ -218,3 +218,17 @@ details p{color:var(--muted)}
 .foot .small{color:var(--muted)}
 .legal{border-top:1px solid var(--line);margin-top:30px;padding-top:20px;font:500 12px var(--f-mono);letter-spacing:.03em}
 @media(max-width:760px){.foot .cols{grid-template-columns:1fr}}
+
+/* Conversion: card CTA, trust line, coming-soon de-emphasis, sticky mobile buy bar */
+.cta{display:inline-block;margin:10px 0 0;font:600 13px var(--f-mono);letter-spacing:.04em;color:var(--accent)}
+.trust{margin:-8px 0 22px;max-width:46ch}
+.soon .card{opacity:.72}
+.soon .card:hover{opacity:1}
+.buybar{display:none}
+@media(max-width:760px){
+  .buybar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:6;gap:8px;align-items:center;flex-wrap:wrap;
+    padding:10px max(4vw,14px) calc(10px + env(safe-area-inset-bottom));background:rgba(8,11,18,.96);border-top:1px solid var(--line-2)}
+  .buybar span{flex:1 1 100%;font-size:14px;color:var(--muted)}
+  .buybar .btn{flex:1;min-height:44px;padding:0 12px}
+  body:has(.buybar){padding-bottom:120px}
+}
