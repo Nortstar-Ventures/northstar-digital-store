@@ -78,6 +78,8 @@ class Storefront(unittest.TestCase):
 
     def test_privacy_page_linked_and_in_sitemap(self):
         html = read('privacy/index.html')
+        self.assertNotRegex(html, r'\b(LLC|Ltd|EOOD|ЕООД|Inc\.)\b')
+        self.assertIn('Daniel Parushev', html)
         for word in ('Vercel', 'Etsy', 'Gumroad', 'Google Fonts', 'cookies', 'GDPR'):
             self.assertIn(word, html)
         self.assertIn('href="/privacy"', read('index.html'))

@@ -19,6 +19,10 @@ ROOT = os.path.dirname(HERE)
 BASE_URL = os.environ.get('STORE_BASE_URL', 'https://www.northsr.com')  # set to your real domain
 MAIN_SITE = 'https://northstar-ventures-six.vercel.app/'
 ETSY_SHOP = 'https://www.etsy.com/shop/WrappedWithLoveBG'
+# Legal operator shown on the privacy notice. Confirmed facts only: no company is registered (see platform docs/PROJECT_STATUS.md).
+# Founder to confirm the exact legal form (private individual / sole trader) before merging.
+OPERATOR_NAME = 'Daniel Parushev'
+OPERATOR_PLACE = 'Sofia, Bulgaria'
 PREVIEW = '--preview' in sys.argv
 OUT = os.path.join(HERE, 'preview' if PREVIEW else 'dist')
 e = html.escape
@@ -323,8 +327,11 @@ REFUND = [('Digital products', ['Because our products are digital files delivere
           ('If something is wrong', ['If a file is faulty, won\'t open, or is not as described, contact us through the marketplace where you bought it. We will fix it, send a replacement, or refund you.']),
           ('Marketplace protections', ['Purchases are also covered by Etsy\'s and Gumroad\'s own buyer policies. This policy does not affect your statutory consumer rights.'])]
 PRIVACY = [
-    ('Who is responsible', ['Northstar Digital Store is run by Northstar Ventures, Sofia, Bulgaria. Questions about this notice or your data: use the '
-                            f'<a href="{MAIN_SITE}contact">contact form on the Northstar Ventures website</a>.']),
+    ('Who is responsible', [f'{OPERATOR_NAME}, {OPERATOR_PLACE}, operates Northstar Digital Store and is the seller of its products. '
+                            'Northstar Digital Store and Northstar Ventures are trading names; they are not separately registered companies.',
+                            'On Etsy the shop is <a href="' + ETSY_SHOP + '">WrappedWithLoveBG</a>; on Gumroad the seller profile is parushev5.',
+                            f'Questions about this notice or your data: use the <a href="{MAIN_SITE}contact">contact form on the Northstar Ventures website</a> '
+                            'or message the Etsy shop.']),
     ('What this website collects', ['<strong>No account, no cookies, no forms.</strong> This store does not ask for your name, email or payment details.',
         '<strong>Hosting logs.</strong> The site is hosted by Vercel Inc. Like any web server, it processes technical request data (IP address, browser, '
         'requested page, time) to deliver pages and protect against abuse. Vercel keeps these logs for a short period.',
