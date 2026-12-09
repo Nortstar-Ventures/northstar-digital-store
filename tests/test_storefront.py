@@ -39,6 +39,13 @@ class Storefront(unittest.TestCase):
             self.assertNotIn(f'/product/{p["slug"]}"', avail, p['slug'])
         self.assertLess(html.index('id="available"'), html.index('id="coming-soon"'))
 
+    def test_hero_planner_link_and_order(self):
+        html = read('index.html')
+        self.assertIn('href="/product/ultimate-christmas-planner">See the Christmas Planner', html)
+        avail = section(html, 'available')
+        slugs = re.findall(r'href="/product/([^"]+)"', avail)
+        self.assertEqual(slugs[0], 'ultimate-christmas-planner')
+
     def test_prices_shown_in_usd(self):
         for rel in ['index.html'] + [f'product/{p["slug"]}/index.html' for p in LIVE]:
             html = read(rel)

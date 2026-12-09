@@ -173,14 +173,16 @@ def grid(items, depth):
 
 def home():
     d = 0
-    live = [p for p in all_products() if is_live(p)]
+    order = {'01': 0, '04': 1, 'S1': 2, '11': 3}  # Christmas planner first, then games, stickers, 2027 planner
+    live = sorted((p for p in all_products() if is_live(p)), key=lambda p: order.get(p['id'], 9))
     soon = [p for p in all_products() if not is_live(p)]
+    planner = BYID['01']
     body = f'''
 <section class="hero"><div class="wrap hgrid">
   <div><p class="eyebrow">Christmas 2026 · New Year 2027 · instant download</p>
   <h1>Christmas printables and planners, ready to download tonight.</h1>
   <p class="lead">{len(live)} finished products, each checked page by page. Pay securely on Etsy or Gumroad and download right away. Nothing is shipped.</p>
-  <a class="btn" href="#available">Shop {len(live)} products</a> <a class="btn ghost" href="{link('/product/' + live[0]['slug'], d)}">See the Christmas Planner</a></div>
+  <a class="btn" href="#available">Shop {len(live)} products</a> <a class="btn ghost" href="{link('/product/' + planner['slug'], d)}">See the Christmas Planner</a></div>
   <div class="hstack" aria-hidden="true">{''.join(f'<img src="{link(img_path(p), d)}" alt="" width="800" height="640">' for p in live[:3])}</div>
 </div>
 <div class="wrap" style="position:relative"><div class="stats"><div><b>{len(live)}</b><span>Ready to download</span></div><div><b>485</b><span>Pages in the 2027 planner</span></div><div><b>0 s</b><span>Shipping time</span></div><div><b>2</b><span>Secure checkouts: Etsy, Gumroad</span></div></div></div>
