@@ -14,7 +14,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-BASE_URL = os.environ.get('STORE_BASE_URL', 'https://www.northsr.com')  # set to your real domain
+BASE_URL = os.environ.get('STORE_BASE_URL', 'https://store.northsr.com')  # set to your real domain
 MAIN_SITE = 'https://northstar-ventures-six.vercel.app/'
 ETSY_SHOP = 'https://www.etsy.com/shop/WrappedWithLoveBG'
 PREVIEW = '--preview' in sys.argv
